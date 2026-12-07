@@ -1,0 +1,22 @@
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+.angular/
+build/
+
+# Environment and secrets (only .env.example is committed)
+.env
+.env.*
+!.env.example
+
+# Uploaded applicant documents (mounted as a Docker volume)
+backend/uploads/*
+!backend/uploads/.gitkeep
+
+# Logs and OS/editor files
+*.log
+.DS_Store
+.idea/
+.vscode/
