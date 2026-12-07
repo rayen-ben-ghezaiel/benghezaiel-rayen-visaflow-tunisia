@@ -1,0 +1,181 @@
+// VisaFlow Tunisia - database schema (MySQL 8).
+// Mirrors the domain model approved in PROJECT_CONTEXT.md.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+// ---------- Enums ----------
+
+enum Role {
+  APPLICANT
+  ADMIN
+}
+
+enum VisaCategory {
+  TOURISM
+  STUDY
+  WORK
+  BUSINESS
+  OTHER
+}
+
+enum AppointmentStatus {
+  BOOKED
+  CANCELLED
+}
+
+// File preparation status only. NEVER a visa decision (VisaFlow is unofficial).
+enum ApplicationStatus {
+  DRAFT
+  SUBMITTED
+  UNDER_REVIEW
+  NEEDS_ACTION
+  READY
+}
+
+enum DocumentStatus {
+  PENDING
+  VERIFIED
+  REJECTED
+}
+
+// ---------- Models ----------
+
+model User {
+  id           Int      @id @default(autoincrement())
+  email        String   @unique
+  passwordHash String
+  fullName     String
+  role         Role     @default(APPLICANT)
+  createdAt    DateTime @default(now())
+
+  appointments Appointment[]
+  applications Application[]
+}
+
+// CRUD entity #1
+model Country {
+  id          Int     @id @default(autoincrement())
+  name        String  @unique
+  isoCode     String  @unique @db.VarChar(3)
+  description String  @db.Text
+  isActive    Boolean @default(true)
+
+  visaTypes VisaType[]
+  centers   Center[]
+}
+
+// CRUD entity #2
+model VisaType {
+  id             Int          @id @default(autoincrement())
+  countryId      Int
+  category       VisaCategory
+  name           String
+  description    String       @db.Text
+  processingDays Int
+  feeTnd         Decimal      @db.Decimal(10, 2)
+
+  country           Country            @relation(fields: [countryId], references: [id])
+  requiredDocuments RequiredDocument[]
+  applications      Application[]
+
+  @@index([countryId])
+}
+
+// Checklist item of a visa type
+model RequiredDocument {
+  id          Int     @id @default(autoincrement())
+  visaTypeId  Int
+  name        String
+  description String? @db.Text
+  isMandatory Boolean @default(true)
+
+  visaType            VisaType              @relation(fields: [visaTypeId], references: [id], onDelete: Cascade)
+  applicationDocuments ApplicationDocument[]
+
+  @@index([visaTypeId])
+}
+
+// Seeded, read-only through the API
+model Center {
+  id        Int    @id @default(autoincrement())
+  countryId Int
+  name      String
+  city      String
+  address   String
+  phone     String
+
+  country Country @relation(fields: [countryId], references: [id])
+  slots   Slot[]
+
+  @@index([countryId])
+}
+
+// Admin CRUD. Free places = capacity - number of BOOKED appointments.
+model Slot {
+  id          Int      @id @default(autoincrement())
+  centerId    Int
+  startsAt    DateTime
+  capacity    Int      @default(1)
+  isSimulated Boolean  @default(false)
+
+  center       Center        @relation(fields: [centerId], references: [id])
+  appointments Appointment[]
+
+  @@index([centerId, startsAt])
+}
+
+model Appointment {
+  id        Int               @id @default(autoincrement())
+  userId    Int
+  slotId    Int
+  status    AppointmentStatus @default(BOOKED)
+  createdAt DateTime          @default(now())
+
+  user User @relation(fields: [userId], references: [id])
+  slot Slot @relation(fields: [slotId], references: [id])
+
+  @@index([userId])
+  @@index([slotId])
+}
+
+model Application {
+  id         Int               @id @default(autoincrement())
+  userId     Int
+  visaTypeId Int
+  status     ApplicationStatus @default(DRAFT)
+  notes      String?           @db.Text
+  createdAt  DateTime          @default(now())
+
+  user      User                  @relation(fields: [userId], references: [id])
+  visaType  VisaType              @relation(fields: [visaTypeId], references: [id])
+  documents ApplicationDocument[]
+
+  @@index([userId])
+  @@index([visaTypeId])
+}
+
+// One uploaded file per checklist item (re-upload replaces it).
+model ApplicationDocument {
+  id                 Int            @id @default(autoincrement())
+  applicationId      Int
+  requiredDocumentId Int
+  filePath           String
+  originalName       String
+  mimeType           String
+  size               Int
+  status             DocumentStatus @default(PENDING)
+  rejectionReason    String?        @db.Text
+
+  application      Application      @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  requiredDocument RequiredDocument @relation(fields: [requiredDocumentId], references: [id])
+
+  @@unique([applicationId, requiredDocumentId])
+  @@index([requiredDocumentId])
+}
