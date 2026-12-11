@@ -7,9 +7,17 @@ import { createAuthenticate } from './middleware/auth';
 import { AuthService, type JwtConfig } from './modules/auth/auth.service';
 import { createAuthRouter } from './modules/auth/auth.routes';
 import type { UserStore } from './modules/auth/user.store';
+import { CountryService } from './modules/countries/country.service';
+import { createCountryRouter } from './modules/countries/country.routes';
+import type { CountryStore } from './modules/countries/country.store';
+import { VisaTypeService } from './modules/visa-types/visa-type.service';
+import { createVisaTypeRouter } from './modules/visa-types/visa-type.routes';
+import type { VisaTypeStore } from './modules/visa-types/visa-type.store';
 
 export interface AppDependencies {
   userStore: UserStore;
+  countryStore: CountryStore;
+  visaTypeStore: VisaTypeStore;
   jwt: JwtConfig;
 }
 
@@ -36,6 +44,11 @@ export function createApp(deps: AppDependencies) {
   const authenticate = createAuthenticate(deps.jwt.secret);
   const authService = new AuthService(deps.userStore, deps.jwt);
   app.use('/api/auth', createAuthRouter(authService, authenticate));
+  app.use('/api/countries', createCountryRouter(new CountryService(deps.countryStore), authenticate));
+  app.use(
+    '/api/visa-types',
+    createVisaTypeRouter(new VisaTypeService(deps.visaTypeStore, deps.countryStore), authenticate),
+  );
 
   // 404 for unknown routes
   app.use((_req, res) => {
