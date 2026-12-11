@@ -9,8 +9,21 @@ Only validated decisions and current facts. Last updated: 2026-12-07.
 - Phase 3 (repo, folder structure, Git workflow): approved; local skeleton created (git init, folders, .gitignore, .env.example, README.md). Not yet committed.
 - Phase 4 (Docker skeleton + backend foundation): committed on `feature/backend-foundation`, partly verified (see below)
 - Phase 5 (backend auth): committed on `feature/backend-auth` (branched from foundation), HTTP flow verified with an in-memory store; not verified against real MySQL.
-- CRUD endpoints and the frontend are not started.
+- Phase 6 (Countries + Visa Types CRUD, seed): committed on `feature/countries-visa-types` (branched from auth). HTTP flow verified with in-memory stores (35 checks); NOT verified against real MySQL, and `db push`/seed have never run.
+- Angular frontend: not started.
 - Branches are local only; nothing pushed (no GitHub repo yet). `main` holds only the skeleton commit.
+
+## SCOPE CHANGE (2026-12-10, approved by the student: "do as recommended")
+Presentation is Saturday 2026-12-12 and three days were lost. Scope reduced to what the course grades:
+- KEEP: auth + roles + guards + JWT interceptor; Countries CRUD; Visa Types CRUD with required-documents checklist; Angular app (components @Input/@Output, custom pipe, Signals service, reactive forms with custom validator, routing with params); 1 service test + 1 component test; Swagger; Docker Compose with Nginx; README, report, slides; "unofficial platform" banner.
+- CUT: slots, appointments, applications, document upload, seeded centers, applicant dashboard. (Prisma schema still has those tables; they are simply unused.)
+- Schema delivery CHANGED from `prisma migrate` to `prisma db push` at container start (`npm run start:docker`: db push, seed, start), because migration SQL could not be generated in the assistant's environment. Seed is idempotent.
+
+## Phase 6 design, as implemented
+- Countries: `GET /api/countries`, `GET /api/countries/:id` (public); `POST`, `PUT /:id`, `DELETE /:id` (ADMIN). Delete refused with 409 while the country has visa types.
+- Visa types: `GET /api/visa-types?countryId=&category=`, `GET /:id` (public, include `requiredDocuments`); `POST`, `PUT /:id` (replaces the whole checklist atomically), `DELETE /:id` (ADMIN).
+- Same layering as auth: schemas (zod) -> store interface (+ Prisma implementation) -> service -> routes. Swagger fragments in `backend/src/docs/openapi.catalog.ts`.
+- Seed (`backend/src/seed.ts`): admin from `ADMIN_EMAIL`/`ADMIN_PASSWORD` (.env), 5 countries, 9 visa types with checklists. All text is marked as demo, not official.
 
 ## Phase 5 (auth) design, as implemented
 - Endpoints: `POST /api/auth/register` (201/400/409), `POST /api/auth/login` (200/400/401), `GET /api/auth/me` (200/401). All documented in Swagger.
@@ -106,6 +119,7 @@ Admin dashboard, centers CRUD, notifications, waiting list, calendar widget, pro
 ## Open items
 - GitHub username, org invitation status and exact repo name (`nom-prenom-projet-angular`). Required before pushing and creating Issues, PRs and the Kanban board.
 - Commit identity set (repo-local only): rayen ben ghezaiel <rayenbenghezaiel8@gmail.com>. Co-author line `Co-Authored-By: Claude` on commits: approved.
-- Schema delivery to MySQL: approved option A (`prisma migrate dev` run on the student's machine, migration committed). Waiting for the student to run `npx prisma validate` and the migration.
+- `prisma validate` passed on the student's machine (Prisma 6.19.3). Docker Desktop installed (Docker 29.10.1, Compose 5.8.1). The project folder on the student's PC is D:\\visaflow-tunisia\\visaflow-tunisia (nested); run compose from there.
 - helmet and cors: decided NOT to add for now.
-- GitHub username and repo name: the student does not know where to find them yet (guidance given in chat).
+- GitHub username, org invitation and repo name: still unknown. Nothing is pushed.
+- Seed admin email: default `admin@visaflow.tn` (student never chose one); password in .env.
