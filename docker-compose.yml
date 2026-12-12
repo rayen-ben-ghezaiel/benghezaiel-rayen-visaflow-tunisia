@@ -1,5 +1,7 @@
 # VisaFlow Tunisia - start everything with: docker compose up --build
-# Copy .env.example to .env first. The frontend service is added in the frontend phase.
+# Copy .env.example to .env first.
+#   Application:  http://localhost:4200   (Angular served by Nginx, which proxies /api to the API)
+#   Swagger UI:   http://localhost:5000/api-docs
 
 services:
   db:
@@ -32,6 +34,14 @@ services:
     depends_on:
       db:
         condition: service_healthy
+
+  frontend:
+    build: ./frontend
+    restart: unless-stopped
+    ports:
+      - "${FRONTEND_PORT:-4200}:80"
+    depends_on:
+      - api
 
 volumes:
   db_data:
