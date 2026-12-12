@@ -1,0 +1,129 @@
+@if (notFound()) {
+  <app-empty-state title="Visa type not found" message="It may have been deleted.">
+    <a mat-flat-button routerLink="/admin/visa-types">Back to visa types</a>
+  </app-empty-state>
+} @else if (loading()) {
+  <div class="center" role="status" aria-live="polite"><mat-spinner diameter="40" /></div>
+} @else {
+  <section class="form-page">
+    <a class="back" routerLink="/admin/visa-types">&larr; Visa types</a>
+    <h1>{{ id() === null ? 'New visa type' : 'Edit visa type' }}</h1>
+
+    <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+      @if (serverError(); as message) {
+        <p class="form-error" role="alert">{{ message }}</p>
+      }
+
+      <div class="row">
+        <mat-form-field appearance="outline">
+          <mat-label>Country</mat-label>
+          <mat-select formControlName="countryId">
+            @for (country of countries(); track country.id) {
+              <mat-option [value]="country.id">{{ country.name }}</mat-option>
+            }
+          </mat-select>
+          @if (form.controls.countryId.hasError('required')) {
+            <mat-error>Choose a country</mat-error>
+          }
+        </mat-form-field>
+
+        <mat-form-field appearance="outline">
+          <mat-label>Category</mat-label>
+          <mat-select formControlName="category">
+            @for (category of categories; track category) {
+              <mat-option [value]="category">{{ category | categoryLabel }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+      </div>
+
+      <mat-form-field appearance="outline">
+        <mat-label>Name</mat-label>
+        <input matInput formControlName="name" />
+        @if (form.controls.name.hasError('required')) {
+          <mat-error>Name is required</mat-error>
+        } @else if (form.controls.name.hasError('minlength')) {
+          <mat-error>At least 2 characters</mat-error>
+        }
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
+        <mat-label>Description</mat-label>
+        <textarea matInput rows="3" formControlName="description"></textarea>
+        @if (form.controls.description.hasError('required')) {
+          <mat-error>Description is required</mat-error>
+        }
+      </mat-form-field>
+
+      <div class="row">
+        <mat-form-field appearance="outline">
+          <mat-label>Processing time (days)</mat-label>
+          <input matInput type="number" formControlName="processingDays" min="1" max="365" />
+          @if (form.controls.processingDays.hasError('required')) {
+            <mat-error>Required</mat-error>
+          } @else if (form.controls.processingDays.hasError('integer')) {
+            <mat-error>Whole days only</mat-error>
+          } @else if (form.controls.processingDays.hasError('min') || form.controls.processingDays.hasError('max')) {
+            <mat-error>Between 1 and 365</mat-error>
+          }
+        </mat-form-field>
+
+        <mat-form-field appearance="outline">
+          <mat-label>Fee (TND, demo)</mat-label>
+          <input matInput type="number" formControlName="feeTnd" min="0" step="0.5" />
+          @if (form.controls.feeTnd.hasError('required')) {
+            <mat-error>Required</mat-error>
+          } @else if (form.controls.feeTnd.hasError('min') || form.controls.feeTnd.hasError('max')) {
+            <mat-error>Between 0 and 100000</mat-error>
+          }
+        </mat-form-field>
+      </div>
+
+      <h2>Document checklist</h2>
+      <p class="hint">Documents the applicant should prepare. Names must be unique.</p>
+
+      @for (doc of documents.controls; track doc; let i = $index) {
+        <div class="doc" [formGroup]="doc">
+          <mat-form-field appearance="outline">
+            <mat-label>Document {{ i + 1 }}</mat-label>
+            <input matInput formControlName="name" />
+            @if (doc.controls.name.hasError('required')) {
+              <mat-error>Name is required</mat-error>
+            } @else if (doc.controls.name.hasError('minlength')) {
+              <mat-error>At least 2 characters</mat-error>
+            }
+          </mat-form-field>
+          <mat-form-field appearance="outline">
+            <mat-label>Details (optional)</mat-label>
+            <input matInput formControlName="description" />
+          </mat-form-field>
+          <div class="doc-tools">
+            <mat-checkbox formControlName="isMandatory">Required</mat-checkbox>
+            <button mat-button type="button" class="danger" (click)="removeDocument(i)">
+              Remove<span class="sr-only"> document {{ i + 1 }}</span>
+            </button>
+          </div>
+        </div>
+      }
+
+      @if (documents.hasError('duplicateDocumentNames')) {
+        <p class="form-error" role="alert">Two documents have the same name. Make each name unique.</p>
+      }
+
+      <div>
+        <button mat-stroked-button type="button" (click)="addDocument()">Add a document</button>
+      </div>
+
+      <div class="actions">
+        <a mat-button routerLink="/admin/visa-types">Cancel</a>
+        <button mat-flat-button type="submit" [disabled]="submitting()">
+          @if (submitting()) {
+            <mat-spinner diameter="20" />
+          } @else {
+            Save
+          }
+        </button>
+      </div>
+    </form>
+  </section>
+}
