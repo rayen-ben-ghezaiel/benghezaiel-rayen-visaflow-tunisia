@@ -7,8 +7,21 @@ Only validated decisions and current facts. Last updated: 2026-12-07.
 - Phase 1 (scope and plan): approved
 - Phase 2 (domain model): approved
 - Phase 3 (repo, folder structure, Git workflow): approved; local skeleton created (git init, folders, .gitignore, .env.example, README.md). Not yet committed.
-- Phase 4 (Docker skeleton + backend foundation): written on branch `feature/backend-foundation`, NOT committed, partly verified (see below)
-- Auth, CRUD endpoints and the frontend are not started.
+- Phase 4 (Docker skeleton + backend foundation): committed on `feature/backend-foundation`, partly verified (see below)
+- Phase 5 (backend auth): committed on `feature/backend-auth` (branched from foundation), HTTP flow verified with an in-memory store; not verified against real MySQL.
+- CRUD endpoints and the frontend are not started.
+- Branches are local only; nothing pushed (no GitHub repo yet). `main` holds only the skeleton commit.
+
+## Phase 5 (auth) design, as implemented
+- Endpoints: `POST /api/auth/register` (201/400/409), `POST /api/auth/login` (200/400/401), `GET /api/auth/me` (200/401). All documented in Swagger.
+- Register always creates APPLICANT; ADMIN accounts will come from the seed script only.
+- Password: 8-72 chars, at least one letter and one digit; bcrypt, 10 rounds. Email trimmed and lowercased.
+- JWT (HS256 via jsonwebtoken): `sub` = user id, claim `role`, lifetime from `JWT_EXPIRES_IN` (default 1h). The role is read from the token, so a role change takes effect when the token expires.
+- Login returns the same 401 message for unknown email and wrong password.
+- Middleware: `createAuthenticate(secret)` and `requireRole(...roles)` in `backend/src/middleware/auth.ts`.
+- Auth service depends on a `UserStore` interface (Prisma implementation `PrismaUserStore`), so it can be tested with a fake.
+- Errors: `HttpError` plus zod validation errors mapped to JSON `{ message, details }` by one central handler.
+- Tested here with a throwaway script (23 checks, not committed). No backend test framework chosen yet; the course only requires Angular tests.
 
 ## Phase 4 verification status
 - Verified here: `tsc` compiles; the API starts; `GET /api/health` returns 200; Swagger UI at `/api-docs` returns 200; unknown route returns 404 JSON; weak JWT_SECRET makes startup fail; `docker compose config` is valid.
@@ -92,7 +105,7 @@ Admin dashboard, centers CRUD, notifications, waiting list, calendar widget, pro
 
 ## Open items
 - GitHub username, org invitation status and exact repo name (`nom-prenom-projet-angular`). Required before pushing and creating Issues, PRs and the Kanban board.
-- Git commit identity (name and email) for this repo. Nothing committed yet.
-- Co-author line `Co-Authored-By: Claude` on commits: approved.
-- Schema delivery to MySQL: `prisma migrate dev` (generated on the student's machine) vs `prisma db push` at container start.
-- Extra dependencies proposed but NOT installed: helmet, cors, swagger-jsdoc, tsx.
+- Commit identity set (repo-local only): rayen ben ghezaiel <rayenbenghezaiel8@gmail.com>. Co-author line `Co-Authored-By: Claude` on commits: approved.
+- Schema delivery to MySQL: approved option A (`prisma migrate dev` run on the student's machine, migration committed). Waiting for the student to run `npx prisma validate` and the migration.
+- helmet and cors: decided NOT to add for now.
+- GitHub username and repo name: the student does not know where to find them yet (guidance given in chat).

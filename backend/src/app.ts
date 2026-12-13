@@ -1,12 +1,23 @@
 import express, { type NextFunction, type Request, type Response } from 'express';
 import swaggerUi from 'swagger-ui-express';
+import { ZodError } from 'zod';
 import { openApiSpec } from './docs/openapi';
+import { HttpError } from './errors/http-error';
+import { createAuthenticate } from './middleware/auth';
+import { AuthService, type JwtConfig } from './modules/auth/auth.service';
+import { createAuthRouter } from './modules/auth/auth.routes';
+import type { UserStore } from './modules/auth/user.store';
+
+export interface AppDependencies {
+  userStore: UserStore;
+  jwt: JwtConfig;
+}
 
 /**
- * Builds the Express application.
- * It is separated from server.ts so that tests can import the app without opening a port.
+ * Builds the Express application from its dependencies.
+ * It is separated from server.ts so tests can inject fakes and never open a port.
  */
-export function createApp() {
+export function createApp(deps: AppDependencies) {
   const app = express();
 
   app.disable('x-powered-by');
@@ -22,6 +33,10 @@ export function createApp() {
     res.json({ status: 'ok', service: 'visaflow-api', timestamp: new Date().toISOString() });
   });
 
+  const authenticate = createAuthenticate(deps.jwt.secret);
+  const authService = new AuthService(deps.userStore, deps.jwt);
+  app.use('/api/auth', createAuthRouter(authService, authenticate));
+
   // 404 for unknown routes
   app.use((_req, res) => {
     res.status(404).json({ message: 'Resource not found' });
@@ -29,6 +44,23 @@ export function createApp() {
 
   // Centralized error handler (Express recognizes it by its 4 arguments)
   app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
+    if (err instanceof HttpError) {
+      res.status(err.status).json({ message: err.message, details: err.details });
+      return;
+    }
+    if (err instanceof ZodError) {
+      res.status(400).json({
+        message: 'Validation failed',
+        details: err.issues.map((issue) => `${issue.path.join('.') || 'body'}: ${issue.message}`),
+      });
+      return;
+    }
+    // Malformed JSON and other client errors raised by the body parser
+    const status = (err as { status?: number }).status;
+    if (typeof status === 'number' && status >= 400 && status < 500) {
+      res.status(status).json({ message: 'Invalid request' });
+      return;
+    }
     console.error(err);
     res.status(500).json({ message: 'Internal server error' });
   });

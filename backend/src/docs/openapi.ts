@@ -13,7 +13,10 @@ export const openApiSpec = {
       'It is not an embassy or a visa center. Appointment slots are managed internally or labeled as simulated data.',
   },
   servers: [{ url: '/', description: 'Current server' }],
-  tags: [{ name: 'System', description: 'Service health and diagnostics' }],
+  tags: [
+    { name: 'System', description: 'Service health and diagnostics' },
+    { name: 'Auth', description: 'Registration, login and current user' },
+  ],
   components: {
     securitySchemes: {
       bearerAuth: { type: 'http', scheme: 'bearer', bearerFormat: 'JWT' },
@@ -27,9 +30,117 @@ export const openApiSpec = {
           details: { type: 'array', items: { type: 'string' } },
         },
       },
+      User: {
+        type: 'object',
+        properties: {
+          id: { type: 'integer', example: 1 },
+          email: { type: 'string', format: 'email', example: 'sara@example.com' },
+          fullName: { type: 'string', example: 'Sara Ben Ali' },
+          role: { type: 'string', enum: ['APPLICANT', 'ADMIN'] },
+        },
+      },
+      RegisterRequest: {
+        type: 'object',
+        required: ['email', 'password', 'fullName'],
+        properties: {
+          email: { type: 'string', format: 'email', example: 'sara@example.com' },
+          password: {
+            type: 'string',
+            minLength: 8,
+            maxLength: 72,
+            description: 'At least 8 characters, with at least one letter and one digit.',
+            example: 'Passw0rdOk',
+          },
+          fullName: { type: 'string', minLength: 2, maxLength: 100, example: 'Sara Ben Ali' },
+        },
+      },
+      LoginRequest: {
+        type: 'object',
+        required: ['email', 'password'],
+        properties: {
+          email: { type: 'string', format: 'email', example: 'sara@example.com' },
+          password: { type: 'string', example: 'Passw0rdOk' },
+        },
+      },
+      AuthResponse: {
+        type: 'object',
+        properties: {
+          token: { type: 'string', description: 'JWT to send as "Authorization: Bearer <token>".' },
+          user: { $ref: '#/components/schemas/User' },
+        },
+      },
     },
   },
   paths: {
+    '/api/auth/register': {
+      post: {
+        tags: ['Auth'],
+        summary: 'Create an applicant account',
+        description:
+          'Creates a new account with the APPLICANT role and returns a JWT. Admin accounts cannot be created here.',
+        requestBody: {
+          required: true,
+          content: { 'application/json': { schema: { $ref: '#/components/schemas/RegisterRequest' } } },
+        },
+        responses: {
+          '201': {
+            description: 'Account created.',
+            content: { 'application/json': { schema: { $ref: '#/components/schemas/AuthResponse' } } },
+          },
+          '400': {
+            description: 'Validation failed (invalid email, weak password, missing field).',
+            content: { 'application/json': { schema: { $ref: '#/components/schemas/Error' } } },
+          },
+          '409': {
+            description: 'An account with this email already exists.',
+            content: { 'application/json': { schema: { $ref: '#/components/schemas/Error' } } },
+          },
+        },
+      },
+    },
+    '/api/auth/login': {
+      post: {
+        tags: ['Auth'],
+        summary: 'Log in',
+        description: 'Checks the credentials and returns a JWT. The error message is the same for an unknown email and a wrong password.',
+        requestBody: {
+          required: true,
+          content: { 'application/json': { schema: { $ref: '#/components/schemas/LoginRequest' } } },
+        },
+        responses: {
+          '200': {
+            description: 'Login successful.',
+            content: { 'application/json': { schema: { $ref: '#/components/schemas/AuthResponse' } } },
+          },
+          '400': {
+            description: 'Validation failed (invalid email or missing password).',
+            content: { 'application/json': { schema: { $ref: '#/components/schemas/Error' } } },
+          },
+          '401': {
+            description: 'Invalid email or password.',
+            content: { 'application/json': { schema: { $ref: '#/components/schemas/Error' } } },
+          },
+        },
+      },
+    },
+    '/api/auth/me': {
+      get: {
+        tags: ['Auth'],
+        summary: 'Get the current user',
+        description: 'Returns the profile of the user identified by the JWT.',
+        security: [{ bearerAuth: [] }],
+        responses: {
+          '200': {
+            description: 'The current user.',
+            content: { 'application/json': { schema: { $ref: '#/components/schemas/User' } } },
+          },
+          '401': {
+            description: 'Missing, invalid or expired token, or the account no longer exists.',
+            content: { 'application/json': { schema: { $ref: '#/components/schemas/Error' } } },
+          },
+        },
+      },
+    },
     '/api/health': {
       get: {
         tags: ['System'],
