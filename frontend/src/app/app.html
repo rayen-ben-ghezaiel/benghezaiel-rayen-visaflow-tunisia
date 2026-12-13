@@ -1,0 +1,38 @@
+<app-disclaimer-banner />
+
+<header class="topbar">
+  <a class="brand" routerLink="/" aria-label="VisaFlow Tunisia, home">VisaFlow <span>Tunisia</span></a>
+
+  <nav aria-label="Main">
+    <a mat-button routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">
+      Destinations
+    </a>
+    @if (auth.isAdmin()) {
+      <a mat-button routerLink="/admin/countries" routerLinkActive="active">Countries</a>
+      <a mat-button routerLink="/admin/visa-types" routerLinkActive="active">Visa types</a>
+    }
+  </nav>
+
+  <div class="session">
+    @if (auth.user(); as user) {
+      <span class="who">
+        {{ user.fullName }}
+        @if (auth.isAdmin()) {
+          <span class="role">Admin</span>
+        }
+      </span>
+      <button mat-stroked-button type="button" (click)="logout()">Log out</button>
+    } @else {
+      <a mat-button routerLink="/login">Log in</a>
+      <a mat-flat-button routerLink="/register">Create account</a>
+    }
+  </div>
+</header>
+
+<main class="page">
+  <router-outlet />
+</main>
+
+<footer class="footer">
+  VisaFlow Tunisia is an academic project and an unofficial organizational platform.
+</footer>
