@@ -24,4 +24,5 @@ RUN mkdir -p /app/uploads
 ENV NODE_ENV=production
 EXPOSE 5000
 
-CMD ["npm", "start"]
+# Applies the schema, seeds demo data (idempotent), then starts the API
+CMD ["npm", "run", "start:docker"]

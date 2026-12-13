@@ -7,7 +7,9 @@
     "build": "prisma generate && tsc",
     "start": "node dist/server.js",
     "dev": "tsc --watch --preserveWatchOutput & node --watch dist/server.js",
-    "prisma:validate": "prisma validate"
+    "prisma:validate": "prisma validate",
+    "start:docker": "prisma db push --skip-generate && node dist/seed.js && node dist/server.js",
+    "seed": "node dist/seed.js"
   },
   "dependencies": {
     "@prisma/client": "^6.19.3",

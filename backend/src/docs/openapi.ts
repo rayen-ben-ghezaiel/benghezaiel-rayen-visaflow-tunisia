@@ -1,3 +1,5 @@
+import { catalogPaths, catalogSchemas, catalogTags } from './openapi.catalog';
+
 /**
  * OpenAPI 3.0 specification served by Swagger UI at /api-docs.
  * Each endpoint documents: description, parameters, request body, response codes.
@@ -16,6 +18,7 @@ export const openApiSpec = {
   tags: [
     { name: 'System', description: 'Service health and diagnostics' },
     { name: 'Auth', description: 'Registration, login and current user' },
+    ...catalogTags,
   ],
   components: {
     securitySchemes: {
@@ -30,6 +33,7 @@ export const openApiSpec = {
           details: { type: 'array', items: { type: 'string' } },
         },
       },
+      ...catalogSchemas,
       User: {
         type: 'object',
         properties: {
@@ -72,6 +76,7 @@ export const openApiSpec = {
     },
   },
   paths: {
+    ...catalogPaths,
     '/api/auth/register': {
       post: {
         tags: ['Auth'],
