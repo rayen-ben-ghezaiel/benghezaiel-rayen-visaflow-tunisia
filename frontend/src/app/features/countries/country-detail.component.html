@@ -1,0 +1,64 @@
+@switch (state()) {
+  @case ('loading') {
+    <div class="center" role="status" aria-live="polite">
+      <mat-spinner diameter="40" />
+      <span>Loading...</span>
+    </div>
+  }
+  @case ('notfound') {
+    <app-empty-state title="Destination not found" message="This destination does not exist or was removed.">
+      <a mat-flat-button routerLink="/">Back to destinations</a>
+    </app-empty-state>
+  }
+  @case ('error') {
+    <app-empty-state
+      title="We could not load this destination"
+      message="Please check your connection and try again."
+      tone="error"
+    >
+      <a mat-flat-button routerLink="/">Back to destinations</a>
+    </app-empty-state>
+  }
+  @case ('ready') {
+    @if (country(); as c) {
+      <a class="back" routerLink="/">&larr; All destinations</a>
+
+      <header class="head">
+        <span class="iso" aria-hidden="true">{{ c.isoCode }}</span>
+        <div>
+          <h1>{{ c.name }}</h1>
+          <p>{{ c.description }}</p>
+        </div>
+      </header>
+
+      <h2>Visa types</h2>
+
+      @if (visaTypes().length === 0) {
+        <app-empty-state
+          title="No visa types yet"
+          message="No visa type has been published for this destination."
+        />
+      } @else {
+        @if (categories().length > 1) {
+          <mat-button-toggle-group
+            class="filters"
+            aria-label="Filter by category"
+            hideSingleSelectionIndicator
+            [value]="category()"
+            (change)="selectCategory($event.value)"
+          >
+            <mat-button-toggle value="ALL">All</mat-button-toggle>
+            @for (cat of categories(); track cat) {
+              <mat-button-toggle [value]="cat">{{ cat | categoryLabel }}</mat-button-toggle>
+            }
+          </mat-button-toggle-group>
+        }
+        <ul class="list">
+          @for (visaType of filtered(); track visaType.id) {
+            <li><app-visa-type-card [visaType]="visaType" /></li>
+          }
+        </ul>
+      }
+    }
+  }
+}

@@ -1,0 +1,39 @@
+<section class="hero">
+  <h1>Prepare your visa file with confidence</h1>
+  <p>
+    Explore destinations, compare visa types and see exactly which documents to gather before you apply.
+  </p>
+</section>
+
+<section class="toolbar">
+  <mat-form-field appearance="outline" subscriptSizing="dynamic" class="search">
+    <mat-label>Search a destination</mat-label>
+    <input matInput type="search" [value]="search()" (input)="onSearch($event)" placeholder="France, DE, Canada..." />
+  </mat-form-field>
+</section>
+
+@if (loading()) {
+  <div class="center" role="status" aria-live="polite">
+    <mat-spinner diameter="40" />
+    <span>Loading destinations...</span>
+  </div>
+} @else if (error()) {
+  <app-empty-state title="We could not load the destinations" [message]="error()!" tone="error">
+    <button mat-flat-button type="button" (click)="reload()">Try again</button>
+  </app-empty-state>
+} @else if (!hasAny()) {
+  <app-empty-state
+    title="No destinations yet"
+    message="An administrator has not published any destination. Please check back soon."
+  />
+} @else if (visible().length === 0) {
+  <app-empty-state title="No match" message="No destination matches your search. Try another name or code." />
+} @else {
+  <ul class="grid">
+    @for (country of visible(); track country.id) {
+      <li>
+        <app-country-card [country]="country" (selected)="open($event)" />
+      </li>
+    }
+  </ul>
+}
