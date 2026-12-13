@@ -10,7 +10,9 @@ Only validated decisions and current facts. Last updated: 2026-12-07.
 - Phase 4 (Docker skeleton + backend foundation): committed on `feature/backend-foundation`, partly verified (see below)
 - Phase 5 (backend auth): committed on `feature/backend-auth` (branched from foundation), HTTP flow verified with an in-memory store; not verified against real MySQL.
 - Phase 6 (Countries + Visa Types CRUD, seed): committed on `feature/countries-visa-types` (branched from auth). HTTP flow verified with in-memory stores (35 checks); NOT verified against real MySQL, and `db push`/seed have never run.
-- Angular frontend: not started.
+- Phase 7 (Angular frontend): done, on stacked branches feature/frontend-setup -> core -> shared -> public -> admin -> shell -> docker. NOT yet merged into main (no GitHub repo; merge by PR once it exists).
+  - Verified in the assistant's environment: `ng build` (production), 37 unit tests pass (and fail when the code is deliberately broken), 42 real-browser checks pass (Chromium, production build, real compiled API with in-memory data): public pages, guards, login/register, admin CRUD, interceptor 401 handling, 390px phone layout.
+  - NOT verified: `docker compose up --build` with the frontend/Nginx container (the Docker daemon is not available to the assistant), and anything against real MySQL through the UI.
 - Branches are local only; nothing pushed (no GitHub repo yet). `main` holds only the skeleton commit.
 
 ## SCOPE CHANGE (2026-12-10, approved by the student: "do as recommended")
@@ -18,6 +20,15 @@ Presentation is Saturday 2026-12-12 and three days were lost. Scope reduced to w
 - KEEP: auth + roles + guards + JWT interceptor; Countries CRUD; Visa Types CRUD with required-documents checklist; Angular app (components @Input/@Output, custom pipe, Signals service, reactive forms with custom validator, routing with params); 1 service test + 1 component test; Swagger; Docker Compose with Nginx; README, report, slides; "unofficial platform" banner.
 - CUT: slots, appointments, applications, document upload, seeded centers, applicant dashboard. (Prisma schema still has those tables; they are simply unused.)
 - Schema delivery CHANGED from `prisma migrate` to `prisma db push` at container start (`npm run start:docker`: db push, seed, start), because migration SQL could not be generated in the assistant's environment. Seed is idempotent.
+
+## Phase 7 (frontend) design, as implemented
+- Angular 22, standalone components, Signals, new control flow, Angular Material (M3 theme, no icon font), Vitest + jsdom for tests.
+- Routes: `/`, `/countries/:id`, `/login`, `/register` (guestGuard), `/admin/**` (adminGuard): countries and visa-types list, `new`, `:id/edit`. Lazy-loaded.
+- Core: AuthService (token+user in signals, localStorage, expiry check), CountryService / VisaTypeService (signals state), authInterceptor (Bearer), errorInterceptor (network, 401 -> logout+redirect, 403, 5xx -> snackbar; 400/404/409 left to screens), guards.
+- Shared: country-card (@Input/@Output decorators, deliberately, to match the course wording), visa-type-card, empty-state, confirm-dialog, disclaimer-banner; pipes processingTime and categoryLabel; custom validators (isoCode, passwordStrength, matchFields, integer, uniqueDocumentNames).
+- Nginx (`frontend/nginx.conf`) serves the build and proxies `/api` to `api:5000`; app at http://localhost:4200.
+- Real bug found and fixed by the browser check: "passwords do not match" never displayed (group-level error); fixed with an ErrorStateMatcher.
+- Known limitation: JWT in localStorage (documented in README).
 
 ## Phase 6 design, as implemented
 - Countries: `GET /api/countries`, `GET /api/countries/:id` (public); `POST`, `PUT /:id`, `DELETE /:id` (ADMIN). Delete refused with 409 while the country has visa types.
