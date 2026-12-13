@@ -1,0 +1,62 @@
+@if (notFound()) {
+  <app-empty-state title="Country not found" message="It may have been deleted.">
+    <a mat-flat-button routerLink="/admin/countries">Back to countries</a>
+  </app-empty-state>
+} @else if (loading()) {
+  <div class="center" role="status" aria-live="polite"><mat-spinner diameter="40" /></div>
+} @else {
+  <section class="form-page">
+    <a class="back" routerLink="/admin/countries">&larr; Countries</a>
+    <h1>{{ id() === null ? 'New country' : 'Edit country' }}</h1>
+
+    <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+      @if (serverError(); as message) {
+        <p class="form-error" role="alert">{{ message }}</p>
+      }
+
+      <mat-form-field appearance="outline">
+        <mat-label>Name</mat-label>
+        <input matInput formControlName="name" />
+        @if (form.controls.name.hasError('required')) {
+          <mat-error>Name is required</mat-error>
+        } @else if (form.controls.name.hasError('minlength')) {
+          <mat-error>At least 2 characters</mat-error>
+        }
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
+        <mat-label>ISO code</mat-label>
+        <input matInput formControlName="isoCode" maxlength="3" />
+        <mat-hint>2 or 3 letters, for example FR or DEU</mat-hint>
+        @if (form.controls.isoCode.hasError('required')) {
+          <mat-error>ISO code is required</mat-error>
+        } @else if (form.controls.isoCode.hasError('isoCode')) {
+          <mat-error>Use 2 or 3 letters only</mat-error>
+        }
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
+        <mat-label>Description</mat-label>
+        <textarea matInput rows="4" formControlName="description"></textarea>
+        @if (form.controls.description.hasError('required')) {
+          <mat-error>Description is required</mat-error>
+        } @else if (form.controls.description.hasError('maxlength')) {
+          <mat-error>At most 2000 characters</mat-error>
+        }
+      </mat-form-field>
+
+      <mat-slide-toggle formControlName="isActive">Visible to applicants</mat-slide-toggle>
+
+      <div class="actions">
+        <a mat-button routerLink="/admin/countries">Cancel</a>
+        <button mat-flat-button type="submit" [disabled]="submitting()">
+          @if (submitting()) {
+            <mat-spinner diameter="20" />
+          } @else {
+            Save
+          }
+        </button>
+      </div>
+    </form>
+  </section>
+}

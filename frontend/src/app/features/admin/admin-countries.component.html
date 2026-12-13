@@ -1,0 +1,54 @@
+<header class="page-head">
+  <div>
+    <h1>Countries</h1>
+    <p>Destinations shown to applicants. Inactive countries are hidden from the public list.</p>
+  </div>
+  <a mat-flat-button routerLink="/admin/countries/new">New country</a>
+</header>
+
+@if (loading() && countries().length === 0) {
+  <div class="center" role="status" aria-live="polite"><mat-spinner diameter="40" /></div>
+} @else if (error()) {
+  <app-empty-state title="We could not load the countries" [message]="error()!" tone="error">
+    <button mat-flat-button type="button" (click)="reload()">Try again</button>
+  </app-empty-state>
+} @else if (countries().length === 0) {
+  <app-empty-state title="No countries yet" message="Create the first destination to get started.">
+    <a mat-flat-button routerLink="/admin/countries/new">New country</a>
+  </app-empty-state>
+} @else {
+  <div class="table-wrap">
+    <table mat-table [dataSource]="countries()">
+      <ng-container matColumnDef="name">
+        <th mat-header-cell *matHeaderCellDef>Name</th>
+        <td mat-cell *matCellDef="let country">{{ country.name }}</td>
+      </ng-container>
+      <ng-container matColumnDef="isoCode">
+        <th mat-header-cell *matHeaderCellDef>ISO code</th>
+        <td mat-cell *matCellDef="let country">{{ country.isoCode }}</td>
+      </ng-container>
+      <ng-container matColumnDef="status">
+        <th mat-header-cell *matHeaderCellDef>Status</th>
+        <td mat-cell *matCellDef="let country">
+          <span class="status" [class.status-off]="!country.isActive">
+            {{ country.isActive ? 'Active' : 'Inactive' }}
+          </span>
+        </td>
+      </ng-container>
+      <ng-container matColumnDef="actions">
+        <th mat-header-cell *matHeaderCellDef class="actions-col"><span class="sr-only">Actions</span></th>
+        <td mat-cell *matCellDef="let country" class="actions-col">
+          <a mat-button [routerLink]="['/admin/countries', country.id, 'edit']">
+            Edit<span class="sr-only"> {{ country.name }}</span>
+          </a>
+          <button mat-button type="button" class="danger" (click)="confirmDelete(country)">
+            Delete<span class="sr-only"> {{ country.name }}</span>
+          </button>
+        </td>
+      </ng-container>
+
+      <tr mat-header-row *matHeaderRowDef="columns"></tr>
+      <tr mat-row *matRowDef="let row; columns: columns"></tr>
+    </table>
+  </div>
+}
